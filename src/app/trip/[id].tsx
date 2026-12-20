@@ -48,7 +48,7 @@ export default function TripLobbyScreen() {
     return (
       <ScreenContainer>
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={RideTheme.colors.primary} />
+          <ActivityIndicator size="large" color={RideTheme.colors.primaryLight} />
           <Text style={styles.mutedText}>Loading trip lobby...</Text>
         </View>
       </ScreenContainer>
@@ -474,7 +474,7 @@ const styles = StyleSheet.create({
   },
   crewRowDivider: {
     borderBottomWidth: 1,
-    borderBottomColor: '#EFECE4',
+    borderBottomColor: '#E3EFE0',
   },
   crewAvatar: {
     width: 40,
@@ -512,7 +512,7 @@ const styles = StyleSheet.create({
     color: RideTheme.colors.text,
   },
   inviteCard: {
-    backgroundColor: '#F3EFE6',
+    backgroundColor: RideTheme.colors.surfaceMuted,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: RideTheme.colors.surfaceBorder,

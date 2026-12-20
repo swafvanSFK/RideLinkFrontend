@@ -6,6 +6,7 @@ import {
   type CreateTripPayload,
   type JoinTripPayload,
 } from '@/services/api';
+import { getFirebaseIdToken } from '@/services/firebase';
 import { getRideSocket } from '@/services/socket';
 import { useAppStore } from '@/stores/useAppStore';
 import type { LiveLocation, PlannedRoute, Trip } from '@/types/ride';
@@ -160,12 +161,13 @@ export function useTripRealtimeSync(tripId: string | null | undefined): void {
       return;
     }
 
-    const socket = getRideSocket(userId);
+    let cancelled = false;
+    const socket = getRideSocket();
     setSocketConnected(socket.connected);
 
     const joinRoom = () => {
       setSocketConnected(true);
-      socket.emit('trip:join', { tripId, userId });
+      socket.emit('trip:join', { tripId });
     };
 
     const onDisconnect = () => {
@@ -236,12 +238,6 @@ export function useTripRealtimeSync(tripId: string | null | undefined): void {
       );
     };
 
-    if (socket.connected) {
-      joinRoom();
-    } else {
-      socket.connect();
-    }
-
     socket.on('connect', joinRoom);
     socket.on('disconnect', onDisconnect);
     socket.on('trip:updated', onTripUpdated);
@@ -252,7 +248,22 @@ export function useTripRealtimeSync(tripId: string | null | undefined): void {
     socket.on('location:updated', onLocationUpdated);
     socket.on('route:updated', onRouteUpdated);
 
+    if (socket.connected) {
+      joinRoom();
+    } else {
+      void getFirebaseIdToken().then((token) => {
+        if (cancelled) {
+          return;
+        }
+        if (token) {
+          socket.auth = { token };
+        }
+        socket.connect();
+      });
+    }
+
     return () => {
+      cancelled = true;
       socket.emit('trip:leave', { tripId });
       socket.off('connect', joinRoom);
       socket.off('disconnect', onDisconnect);

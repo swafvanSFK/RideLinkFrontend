@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   Dimensions,
   KeyboardAvoidingView,
   Platform,
@@ -14,14 +15,23 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppBackground } from '@/components/layout/AppBackground';
 import { StateBanner } from '@/components/ui/StateBanner';
+import { authApi } from '@/services/api';
+import {
+  formatFirebaseAuthError,
+  sendPasswordReset,
+  signInWithEmailAndFirebase,
+  signInWithGoogleAndFirebase,
+  signUpWithEmailAndFirebase,
+} from '@/services/firebase';
 import { useAppStore } from '@/stores/useAppStore';
 import { RideTheme } from '@/theme/tokens';
 
 const HERO_HEIGHT = Math.round(Dimensions.get('window').height * 0.37);
 
 export default function LoginScreen() {
-  const signIn = useAppStore((s) => s.signIn);
+  const signInWithProfile = useAppStore((s) => s.signInWithProfile);
 
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [displayName, setDisplayName] = useState('');
@@ -31,42 +41,97 @@ export default function LoginScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
+
+  const handleGoogleSignIn = async () => {
+    setErrorMessage(null);
+    setInfoMessage(null);
+    setGoogleSubmitting(true);
+    try {
+      const authResult = await signInWithGoogleAndFirebase();
+      const { user } = await authApi.syncGoogleUser(authResult.idToken);
+      await signInWithProfile({
+        userId: user.id,
+        displayName: user.displayName,
+        email: user.email,
+        defaultVehicleType: user.defaultVehicleType,
+      });
+      router.replace('/(tabs)');
+    } catch (err) {
+      setErrorMessage(formatFirebaseAuthError(err));
+    } finally {
+      setGoogleSubmitting(false);
+    }
+  };
 
   const handleSubmit = async () => {
     setErrorMessage(null);
     setInfoMessage(null);
 
     const trimmedEmail = email.trim();
+    const trimmedName = displayName.trim();
+    if (mode === 'signup' && trimmedName.length < 2) {
+      setErrorMessage('Please enter your rider display name (at least 2 characters).');
+      return;
+    }
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
       setErrorMessage('Please enter a valid email address.');
       return;
     }
-    if (password.length < 4) {
-      setErrorMessage('Please enter a password (at least 4 characters).');
-      return;
-    }
-    if (mode === 'signup' && displayName.trim().length < 2) {
-      setErrorMessage('Please enter your rider display name.');
+    if (password.length < 6) {
+      setErrorMessage('Password must be at least 6 characters.');
       return;
     }
 
     setSubmitting(true);
     try {
-      await signIn({
-        email: trimmedEmail,
-        displayName: mode === 'signup' ? displayName.trim() : undefined,
+      const authResult =
+        mode === 'signup'
+          ? await signUpWithEmailAndFirebase({
+              email: trimmedEmail,
+              password,
+              displayName: trimmedName,
+            })
+          : await signInWithEmailAndFirebase({
+              email: trimmedEmail,
+              password,
+            });
+
+      const { user } = await authApi.syncGoogleUser(
+        authResult.idToken,
+        mode === 'signup' ? trimmedName : undefined,
+      );
+
+      await signInWithProfile({
+        userId: user.id,
+        displayName: user.displayName,
+        email: user.email,
+        defaultVehicleType: user.defaultVehicleType,
       });
-      router.replace('/(tabs)/index');
+      router.replace('/(tabs)');
+    } catch (err) {
+      setErrorMessage(formatFirebaseAuthError(err));
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleForgotPassword = () => {
+  const handleForgotPassword = async () => {
     setErrorMessage(null);
-    setInfoMessage(
-      'Password reset links are not enabled in local dev mode. Sign in with any email and password to continue.',
-    );
+    setInfoMessage(null);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setErrorMessage('Enter your email address above first to receive a password reset link.');
+      return;
+    }
+
+    try {
+      await sendPasswordReset(trimmedEmail);
+      setInfoMessage(`Password reset email sent to ${trimmedEmail}.`);
+    } catch (err) {
+      setErrorMessage(formatFirebaseAuthError(err));
+    }
   };
 
   const toggleMode = () => {
@@ -95,6 +160,7 @@ export default function LoginScreen() {
         </View>
 
         <SafeAreaView edges={['bottom']} style={styles.sheet}>
+          <AppBackground />
           <View style={styles.sheetInner}>
             {/* Brand Logo */}
             <View style={styles.brandRow}>
@@ -111,6 +177,33 @@ export default function LoginScreen() {
                 {mode === 'signin' ? 'Welcome back' : 'Create your account'}
               </Text>
               <Text style={styles.subtitle}>Your next ride starts here.</Text>
+            </View>
+
+            {/* Google Sign-In */}
+            <Pressable
+              onPress={() => void handleGoogleSignIn()}
+              disabled={googleSubmitting || submitting}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.googleButton,
+                pressed && styles.signInButtonPressed,
+                (googleSubmitting || submitting) && styles.signInButtonDisabled,
+              ]}
+            >
+              {googleSubmitting ? (
+                <ActivityIndicator size="small" color={RideTheme.colors.primary} />
+              ) : (
+                <>
+                  <Ionicons name="logo-google" size={20} color={RideTheme.colors.primary} />
+                  <Text style={styles.googleButtonText}>Continue with Google</Text>
+                </>
+              )}
+            </Pressable>
+
+            <View style={styles.dividerRow}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>or continue with email</Text>
+              <View style={styles.dividerLine} />
             </View>
 
             {/* Form */}
@@ -175,7 +268,7 @@ export default function LoginScreen() {
 
               {mode === 'signin' ? (
                 <Pressable
-                  onPress={handleForgotPassword}
+                  onPress={() => void handleForgotPassword()}
                   accessibilityRole="button"
                   style={styles.forgotLinkWrap}
                 >
@@ -184,7 +277,11 @@ export default function LoginScreen() {
               ) : null}
 
               {errorMessage ? (
-                <StateBanner tone="danger" title="Sign in error" message={errorMessage} />
+                <StateBanner
+                  tone="danger"
+                  title={mode === 'signup' ? 'Account creation failed' : 'Sign in error'}
+                  message={errorMessage}
+                />
               ) : null}
 
               {infoMessage ? (
@@ -193,17 +290,19 @@ export default function LoginScreen() {
 
               <Pressable
                 onPress={() => void handleSubmit()}
-                disabled={submitting}
+                disabled={submitting || googleSubmitting}
                 accessibilityRole="button"
                 style={({ pressed }) => [
                   styles.signInButton,
                   pressed && styles.signInButtonPressed,
-                  submitting && styles.signInButtonDisabled,
+                  (submitting || googleSubmitting) && styles.signInButtonDisabled,
                 ]}
               >
                 <Text style={styles.signInButtonText}>
                   {submitting
-                    ? 'Signing in...'
+                    ? mode === 'signup'
+                      ? 'Creating account...'
+                      : 'Signing in...'
                     : mode === 'signin'
                       ? 'Sign in'
                       : 'Create account'}
@@ -258,6 +357,7 @@ const styles = StyleSheet.create({
     paddingTop: RideTheme.spacing.xl,
     paddingBottom: RideTheme.spacing.lg,
     justifyContent: 'space-between',
+    overflow: 'hidden',
   },
   sheetInner: {
     gap: RideTheme.spacing.lg,
@@ -362,6 +462,38 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: RideTheme.colors.primary,
+  },
+  googleButton: {
+    minHeight: 54,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    borderWidth: 1.5,
+    borderColor: RideTheme.colors.surfaceBorder,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    ...RideTheme.shadow.card,
+  },
+  googleButtonText: {
+    color: RideTheme.colors.text,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: RideTheme.colors.surfaceBorder,
+  },
+  dividerText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: RideTheme.colors.textMuted,
   },
   signInButton: {
     minHeight: 54,

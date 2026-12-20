@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
     height: 92,
     borderRadius: 12,
     overflow: 'hidden',
-    backgroundColor: '#F6EFE0',
+    backgroundColor: RideTheme.colors.surfaceMuted,
     position: 'relative',
   },
   vehicleImg: {

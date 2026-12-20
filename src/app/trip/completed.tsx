@@ -55,7 +55,7 @@ export default function RideCompletedScreen() {
     return (
       <ScreenContainer>
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={RideTheme.colors.primary} />
+          <ActivityIndicator size="large" color={RideTheme.colors.primaryLight} />
           <Text style={styles.mutedText}>Loading ride summary...</Text>
         </View>
       </ScreenContainer>
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: '#EFECE4',
+    backgroundColor: '#DFECE0',
   },
   metricsRow: {
     flexDirection: 'row',

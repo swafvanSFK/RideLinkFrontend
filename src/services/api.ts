@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import type { LiveLocation, PlannedRoute, Trip, VehicleType } from '@/types/ride';
+import { getFirebaseIdToken } from './firebase';
 
 export function getApiBaseUrl(): string {
   const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
@@ -21,22 +22,40 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+const REQUEST_TIMEOUT_MS = 12_000;
+
+async function request<T>(
+  path: string,
+  init?: RequestInit,
+  explicitToken?: string,
+): Promise<T> {
   const url = `${getApiBaseUrl()}${path}`;
+  const idToken = explicitToken ?? (await getFirebaseIdToken());
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
   let response: Response;
   try {
     response = await fetch(url, {
       ...init,
+      signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
+        ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
         ...(init?.headers ?? {}),
       },
     });
-  } catch {
+  } catch (err) {
+    const isTimeout = err instanceof Error && err.name === 'AbortError';
     throw new ApiError(
-      'Unable to reach RideLink server. Check your internet connection and backend URL.',
+      isTimeout
+        ? `Request timed out connecting to ${url}. If testing on a real phone, update EXPO_PUBLIC_API_URL in .env to your PC's Wi-Fi LAN IP and restart Expo.`
+        : `Unable to reach RideLink server at ${url}. Check that the backend is running and reachable from this device.`,
       0,
     );
+  } finally {
+    clearTimeout(timeoutId);
   }
 
   const text = await response.text();
@@ -62,6 +81,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   return data as T;
+}
+
+export interface ServerUser {
+  id: string;
+  firebaseUid: string;
+  email: string;
+  displayName: string;
+  photoUrl: string | null;
+  defaultVehicleType: Exclude<VehicleType, 'MIXED'>;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CreateTripPayload {
@@ -90,9 +120,31 @@ export interface UpdateLocationPayload {
   accuracy?: number | null;
 }
 
+export const authApi = {
+  syncGoogleUser: (idToken?: string, displayName?: string) =>
+    request<{ user: ServerUser }>(
+      '/auth/google',
+      {
+        method: 'POST',
+        body: displayName ? JSON.stringify({ displayName }) : undefined,
+      },
+      idToken,
+    ),
+
+  getMe: () => request<{ user: ServerUser }>('/auth/me'),
+
+  updateMe: (patch: {
+    displayName?: string;
+    defaultVehicleType?: Exclude<VehicleType, 'MIXED'>;
+  }) =>
+    request<{ user: ServerUser }>('/auth/me', {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+};
+
 export const rideApi = {
-  listTrips: (userId: string) =>
-    request<Trip[]>(`/trips?userId=${encodeURIComponent(userId)}`),
+  listTrips: (_userId: string) => request<Trip[]>('/trips'),
 
   getTrip: (tripId: string) => request<Trip>(`/trips/${encodeURIComponent(tripId)}`),
 
@@ -102,46 +154,59 @@ export const rideApi = {
   createTrip: (payload: CreateTripPayload) =>
     request<Trip>('/trips', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        name: payload.name,
+        destination: payload.destination,
+        destinationLat: payload.destinationLat,
+        destinationLng: payload.destinationLng,
+        vehicleType: payload.vehicleType,
+      }),
     }),
 
   joinTrip: (payload: JoinTripPayload) =>
     request<Trip>('/trips/join', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        inviteCode: payload.inviteCode,
+        displayName: payload.displayName,
+        vehicleType: payload.vehicleType,
+      }),
     }),
 
-  startTrip: (tripId: string, userId: string) =>
+  startTrip: (tripId: string, _userId: string) =>
     request<Trip>(`/trips/${encodeURIComponent(tripId)}/start`, {
       method: 'POST',
-      body: JSON.stringify({ userId }),
     }),
 
-  endTrip: (tripId: string, userId: string) =>
+  endTrip: (tripId: string, _userId: string) =>
     request<Trip>(`/trips/${encodeURIComponent(tripId)}/end`, {
       method: 'POST',
-      body: JSON.stringify({ userId }),
     }),
 
-  leaveTrip: (tripId: string, userId: string) =>
+  leaveTrip: (tripId: string, _userId: string) =>
     request<{ ok: boolean }>(`/trips/${encodeURIComponent(tripId)}/leave`, {
       method: 'POST',
-      body: JSON.stringify({ userId }),
     }),
 
   updateRoute: (
     tripId: string,
-    userId: string,
+    _userId: string,
     plannedRoute: Omit<PlannedRoute, 'updatedAt' | 'updatedBy'>,
   ) =>
     request<Trip>(`/trips/${encodeURIComponent(tripId)}/route`, {
       method: 'PATCH',
-      body: JSON.stringify({ userId, plannedRoute }),
+      body: JSON.stringify({ plannedRoute }),
     }),
 
   updateLocation: (tripId: string, payload: UpdateLocationPayload) =>
     request<LiveLocation>(`/trips/${encodeURIComponent(tripId)}/locations`, {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        latitude: payload.latitude,
+        longitude: payload.longitude,
+        heading: payload.heading,
+        speed: payload.speed,
+        accuracy: payload.accuracy,
+      }),
     }),
 };

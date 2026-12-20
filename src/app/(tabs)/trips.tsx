@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppBackground } from '@/components/layout/AppBackground';
 import { Card } from '@/components/ui/Card';
 import { StateBanner } from '@/components/ui/StateBanner';
 import { useUserTrips } from '@/features/trips/hooks';
@@ -66,7 +67,9 @@ export default function TripsTabScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <View style={styles.root}>
+      <AppBackground />
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -124,7 +127,7 @@ export default function TripsTabScreen() {
 
         {isLoading ? (
           <Card style={styles.centerCard}>
-            <ActivityIndicator color={RideTheme.colors.primary} />
+            <ActivityIndicator color={RideTheme.colors.primaryLight} />
             <Text style={styles.mutedText}>Loading your trips...</Text>
           </Card>
         ) : filteredTrips.length > 0 ? (
@@ -161,7 +164,8 @@ export default function TripsTabScreen() {
       >
         <Ionicons name="add" size={28} color="#FFFFFF" />
       </Pressable>
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
 
@@ -238,15 +242,19 @@ function TripFeatureCard({
 }
 
 const styles = StyleSheet.create({
-  safe: {
+  root: {
     flex: 1,
     backgroundColor: RideTheme.colors.background,
+  },
+  safe: {
+    flex: 1,
+    backgroundColor: 'transparent',
     position: 'relative',
   },
   scrollContent: {
     padding: RideTheme.spacing.lg,
     gap: RideTheme.spacing.lg,
-    paddingBottom: 96,
+    paddingBottom: 176,
   },
   title: {
     fontSize: 28,
@@ -256,7 +264,7 @@ const styles = StyleSheet.create({
   },
   segmentContainer: {
     flexDirection: 'row',
-    backgroundColor: '#F3EFE6',
+    backgroundColor: 'rgba(234, 244, 231, 0.85)',
     borderRadius: 999,
     borderWidth: 1,
     borderColor: RideTheme.colors.surfaceBorder,
@@ -366,7 +374,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#F3EFE6',
+    backgroundColor: RideTheme.colors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -391,14 +399,14 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: RideTheme.spacing.lg,
-    bottom: RideTheme.spacing.lg,
+    bottom: 108,
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#0E291D',
+    backgroundColor: RideTheme.colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    ...RideTheme.shadow.card,
+    ...RideTheme.shadow.floating,
   },
   fabPressed: {
     opacity: 0.9,

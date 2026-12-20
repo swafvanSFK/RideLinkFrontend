@@ -48,7 +48,7 @@ export default function LiveMapTabScreen() {
     return (
       <ScreenContainer>
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={RideTheme.colors.primary} />
+          <ActivityIndicator size="large" color={RideTheme.colors.primaryLight} />
           <Text style={styles.subtitle}>Loading group map...</Text>
         </View>
       </ScreenContainer>

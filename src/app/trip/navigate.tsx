@@ -22,7 +22,7 @@ export default function NavigateTripScreen() {
     return (
       <ScreenContainer>
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={RideTheme.colors.primary} />
+          <ActivityIndicator size="large" color={RideTheme.colors.primaryLight} />
           <Text style={styles.muted}>Starting navigation view...</Text>
         </View>
       </ScreenContainer>

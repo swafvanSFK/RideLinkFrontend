@@ -21,14 +21,14 @@ const styles = StyleSheet.create({
   },
   default: {
     backgroundColor: RideTheme.colors.surface,
-    borderColor: RideTheme.colors.surfaceBorder,
+    borderColor: 'rgba(255, 255, 255, 0.92)',
   },
   muted: {
-    backgroundColor: RideTheme.colors.surfaceMuted,
+    backgroundColor: 'rgba(234, 244, 231, 0.72)',
     borderColor: RideTheme.colors.surfaceBorder,
   },
   highlight: {
-    backgroundColor: RideTheme.colors.primarySoft,
-    borderColor: RideTheme.colors.primaryLight,
+    backgroundColor: 'rgba(228, 244, 224, 0.88)',
+    borderColor: '#B8DDB0',
   },
 });

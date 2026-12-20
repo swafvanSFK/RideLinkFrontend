@@ -1,5 +1,6 @@
 import { io, Socket } from 'socket.io-client';
 import { getApiBaseUrl } from './api';
+import { getFirebaseIdToken } from './firebase';
 
 let socketInstance: Socket | null = null;
 
@@ -11,19 +12,30 @@ export function getSocketBaseUrl(): string {
   return getApiBaseUrl();
 }
 
-export function getRideSocket(userId?: string): Socket {
+export function getRideSocket(token?: string | null): Socket {
   if (!socketInstance) {
     socketInstance = io(getSocketBaseUrl(), {
       transports: ['websocket', 'polling'],
-      autoConnect: true,
+      autoConnect: false,
       reconnection: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 8000,
-      auth: userId ? { userId } : undefined,
+      auth: token ? { token } : undefined,
     });
+  } else if (token) {
+    socketInstance.auth = { token };
   }
   return socketInstance;
+}
+
+export async function connectRideSocket(): Promise<Socket> {
+  const token = await getFirebaseIdToken();
+  const socket = getRideSocket(token);
+  if (!socket.connected) {
+    socket.connect();
+  }
+  return socket;
 }
 
 export function disconnectRideSocket(): void {

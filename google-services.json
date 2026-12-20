@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "659382657641",
+    "project_id": "ridelink-2c4d2",
+    "storage_bucket": "ridelink-2c4d2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:659382657641:android:f13f19ff31aaa93655b8f8",
+        "android_client_info": {
+          "package_name": "com.ridelink.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "659382657641-8qcncr0rcnms0lq5dq9ko8cps8qcdh0l.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ridelink.app",
+            "certificate_hash": "e4e622871071eb893b67e90d31a17454eec99043"
+          }
+        },
+        {
+          "client_id": "659382657641-ekfksfbv9vjhn0pfenep32dpfc6oqi50.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCpc4bGTdP48GFH1kzNqLptJDMAGabvmKA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "659382657641-ekfksfbv9vjhn0pfenep32dpfc6oqi50.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "659382657641-js3psl84pfkg557qjap9tih6cbod9i7d.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.ridelink.app"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

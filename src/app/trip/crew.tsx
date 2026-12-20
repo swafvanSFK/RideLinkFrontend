@@ -99,7 +99,7 @@ export default function RideCrewScreen() {
     return (
       <ScreenContainer>
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={RideTheme.colors.primary} />
+          <ActivityIndicator size="large" color={RideTheme.colors.primaryLight} />
           <Text style={styles.mutedText}>Loading ride crew...</Text>
         </View>
       </ScreenContainer>
@@ -535,7 +535,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#F3EFE6',
+    backgroundColor: RideTheme.colors.surfaceMuted,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,

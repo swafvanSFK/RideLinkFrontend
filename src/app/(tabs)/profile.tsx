@@ -297,6 +297,7 @@ function MenuRow({
 const styles = StyleSheet.create({
   container: {
     gap: RideTheme.spacing.lg,
+    paddingBottom: 118,
   },
   identitySection: {
     alignItems: 'center',
@@ -410,7 +411,7 @@ const styles = StyleSheet.create({
     height: 76,
     borderRadius: 14,
     overflow: 'hidden',
-    backgroundColor: '#F6EFE0',
+    backgroundColor: RideTheme.colors.surfaceMuted,
   },
   vehicleThumb: {
     width: '100%',
@@ -457,7 +458,7 @@ const styles = StyleSheet.create({
   },
   menuDivider: {
     borderBottomWidth: 1,
-    borderBottomColor: '#EFECE4',
+    borderBottomColor: '#E3EFE0',
   },
   menuPressed: {
     opacity: 0.75,
@@ -466,7 +467,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#F3EFE6',
+    backgroundColor: RideTheme.colors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },

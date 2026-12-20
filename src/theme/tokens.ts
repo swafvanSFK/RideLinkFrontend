@@ -1,25 +1,26 @@
 export const RideTheme = {
   colors: {
-    // Primary Forest Green & Lime Accents
-    primary: '#1B4332',
-    primaryLight: '#2D6A4F',
-    primarySoft: '#E6F0EC',
-    accent: '#A3E635',
+    // Primary Forest Green & Fresh Lime Accents
+    primary: '#03311F',
+    primaryLight: '#14963B',
+    primarySoft: '#E4F5E2',
+    accent: '#A8E64A',
     accentDark: '#65A30D',
-    accentSoft: '#ECFCCB',
+    accentSoft: '#DCF8C6',
 
-    // Warm Light Backgrounds
-    background: '#FAF8F3',
-    surface: '#FFFFFF',
-    surfaceMuted: '#F3EFE6',
-    surfaceBorder: '#E5DEC9',
+    // Soft Mint-White Backgrounds
+    background: '#F3FAF1',
+    surface: 'rgba(255, 255, 255, 0.90)',
+    surfaceSolid: '#FFFFFF',
+    surfaceMuted: '#EAF4E7',
+    surfaceBorder: '#D5E6D1',
 
     // Typography
-    text: '#14231C',
-    textSecondary: '#4E5D55',
-    textMuted: '#7B8780',
+    text: '#0D241B',
+    textSecondary: '#465B51',
+    textMuted: '#6A7F74',
     textOnPrimary: '#FFFFFF',
-    textOnAccent: '#14231C',
+    textOnAccent: '#0D241B',
 
     // Semantic Status
     success: '#15803D',
@@ -44,7 +45,7 @@ export const RideTheme = {
   radius: {
     sm: 8,
     md: 14,
-    lg: 20,
+    lg: 22,
     xl: 28,
     pill: 999,
   },
@@ -53,11 +54,18 @@ export const RideTheme = {
   },
   shadow: {
     card: {
-      shadowColor: '#14231C',
-      shadowOffset: { width: 0, height: 2 },
+      shadowColor: '#0D3B28',
+      shadowOffset: { width: 0, height: 6 },
       shadowOpacity: 0.06,
-      shadowRadius: 8,
-      elevation: 2,
+      shadowRadius: 16,
+      elevation: 3,
+    },
+    floating: {
+      shadowColor: '#0D3B28',
+      shadowOffset: { width: 0, height: 10 },
+      shadowOpacity: 0.1,
+      shadowRadius: 22,
+      elevation: 8,
     },
   },
 } as const;

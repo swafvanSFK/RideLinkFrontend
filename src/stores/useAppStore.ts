@@ -1,5 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import { authApi } from '@/services/api';
+import { getFirebaseIdToken, signOutFromFirebase } from '@/services/firebase';
+import { disconnectRideSocket } from '@/services/socket';
 import type {
   LiveLocation,
   LocationSharingState,
@@ -11,10 +14,12 @@ const PROFILE_STORAGE_KEY = 'ridelink.profile.v1';
 const AUTH_STORAGE_KEY = 'ridelink.auth.v1';
 export const ACTIVE_TRIP_STORAGE_KEY = 'ridelink.activeTrip.v1';
 
-function createDefaultUserId(): string {
-  const randomPart = Math.random().toString(36).slice(2, 8).toUpperCase();
-  const timePart = Date.now().toString(36).slice(-4).toUpperCase();
-  return `rider-${timePart}${randomPart}`;
+function createEmptyProfile(): RiderProfile {
+  return {
+    userId: '',
+    displayName: '',
+    defaultVehicleType: 'MOTORCYCLE',
+  };
 }
 
 const DEFAULT_LOCATION_STATE: LocationSharingState = {
@@ -37,7 +42,7 @@ interface AppState {
   locationSharing: LocationSharingState;
 
   hydrate: () => Promise<void>;
-  signIn: (params: { email: string; displayName?: string }) => Promise<void>;
+  signInWithProfile: (profile: RiderProfile) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (patch: Partial<Pick<RiderProfile, 'displayName' | 'defaultVehicleType'>>) => Promise<void>;
   setActiveTripId: (tripId: string | null) => Promise<void>;
@@ -53,11 +58,7 @@ interface AppState {
 export const useAppStore = create<AppState>((set, get) => ({
   isHydrated: false,
   isAuthenticated: false,
-  profile: {
-    userId: createDefaultUserId(),
-    displayName: 'Rider',
-    defaultVehicleType: 'MOTORCYCLE',
-  },
+  profile: createEmptyProfile(),
   activeTripId: null,
   liveLocations: {},
   socketConnected: false,
@@ -71,55 +72,37 @@ export const useAppStore = create<AppState>((set, get) => ({
         AsyncStorage.getItem(AUTH_STORAGE_KEY),
       ]);
 
-      let profile: RiderProfile;
+      let profile: RiderProfile = createEmptyProfile();
       if (rawProfile) {
         const parsed = JSON.parse(rawProfile) as Partial<RiderProfile>;
-        profile = {
-          userId: parsed.userId || createDefaultUserId(),
-          displayName: parsed.displayName || 'Rider',
-          email: parsed.email,
-          defaultVehicleType:
-            parsed.defaultVehicleType === 'CAR' ? 'CAR' : 'MOTORCYCLE',
-        };
-      } else {
-        profile = {
-          userId: createDefaultUserId(),
-          displayName: `Rider ${Math.floor(100 + Math.random() * 900)}`,
-          defaultVehicleType: 'MOTORCYCLE',
-        };
-        await AsyncStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+        if (parsed.userId) {
+          profile = {
+            userId: parsed.userId,
+            displayName: parsed.displayName || 'Rider',
+            email: parsed.email,
+            defaultVehicleType:
+              parsed.defaultVehicleType === 'CAR' ? 'CAR' : 'MOTORCYCLE',
+          };
+        }
       }
 
+      const hasValidSession = rawAuth === 'true' && Boolean(profile.userId);
       set({
         isHydrated: true,
-        isAuthenticated: rawAuth === 'true',
+        isAuthenticated: hasValidSession,
         profile,
-        activeTripId: storedActiveTripId || null,
+        activeTripId: hasValidSession ? storedActiveTripId || null : null,
       });
     } catch {
       set({ isHydrated: true });
     }
   },
 
-  signIn: async ({ email, displayName }) => {
-    const trimmedEmail = email.trim().toLowerCase();
-    const inferredName =
-      displayName?.trim() ||
-      trimmedEmail.split('@')[0]?.replace(/[._-]+/g, ' ') ||
-      get().profile.displayName;
-    const formattedName =
-      inferredName.charAt(0).toUpperCase() + inferredName.slice(1);
-
-    const next: RiderProfile = {
-      ...get().profile,
-      email: trimmedEmail,
-      displayName: displayName?.trim() ? displayName.trim() : formattedName,
-    };
-
-    set({ isAuthenticated: true, profile: next });
+  signInWithProfile: async (profile) => {
+    set({ isAuthenticated: true, profile });
     try {
       await Promise.all([
-        AsyncStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(next)),
+        AsyncStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile)),
         AsyncStorage.setItem(AUTH_STORAGE_KEY, 'true'),
       ]);
     } catch {
@@ -128,9 +111,20 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   signOut: async () => {
-    set({ isAuthenticated: false });
+    disconnectRideSocket();
+    await signOutFromFirebase();
+    set({
+      isAuthenticated: false,
+      profile: createEmptyProfile(),
+      activeTripId: null,
+      liveLocations: {},
+    });
     try {
-      await AsyncStorage.setItem(AUTH_STORAGE_KEY, 'false');
+      await Promise.all([
+        AsyncStorage.setItem(AUTH_STORAGE_KEY, 'false'),
+        AsyncStorage.removeItem(PROFILE_STORAGE_KEY),
+        AsyncStorage.removeItem(ACTIVE_TRIP_STORAGE_KEY),
+      ]);
     } catch {
       // Non-fatal storage error
     }
@@ -144,8 +138,20 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ profile: next });
     try {
       await AsyncStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(next));
+      const token = await getFirebaseIdToken();
+      if (token) {
+        const { user } = await authApi.updateMe(patch);
+        const synced: RiderProfile = {
+          userId: user.id,
+          displayName: user.displayName,
+          email: user.email,
+          defaultVehicleType: user.defaultVehicleType,
+        };
+        set({ profile: synced });
+        await AsyncStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(synced));
+      }
     } catch {
-      // Non-fatal storage error
+      // Keeps local profile update if offline
     }
   },
 

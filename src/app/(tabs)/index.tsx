@@ -42,37 +42,33 @@ export default function HomeScreen() {
     router.push({ pathname: '/trip/[id]', params: { id: tripId } });
   };
 
-  const initials = profile.displayName.trim().slice(0, 2).toUpperCase() || 'RL';
-
   return (
     <ScreenContainer
       refreshing={isRefetching}
       onRefresh={() => void refetch()}
       contentStyle={styles.scrollContent}
     >
-      {/* Top Brand Bar */}
+      {/* Top User & Notification Bar */}
       <View style={styles.topBar}>
-        <View style={styles.brandPill}>
-          <View style={styles.logoBadge}>
-            <View style={styles.logoCurveLeft} />
-            <View style={styles.logoCurveRight} />
-          </View>
-          <Text style={styles.brandText}>RideLink</Text>
-        </View>
+        <Text style={styles.userNameText} numberOfLines={1}>
+          Hi, {profile.displayName}
+        </Text>
 
         <Pressable
-          onPress={() => router.push('/(tabs)/profile')}
+          onPress={() => router.push('/(tabs)/trips')}
           accessibilityRole="button"
-          accessibilityLabel="Open rider profile"
+          accessibilityLabel="Trip notifications"
           style={({ pressed }) => [
-            styles.avatarWrap,
+            styles.notificationButton,
             pressed && styles.buttonPressed,
           ]}
         >
-          <View style={styles.avatarInner}>
-            <Text style={styles.avatarText}>{initials}</Text>
-          </View>
-          <View style={styles.avatarOnlineDot} />
+          <Ionicons
+            name="notifications-outline"
+            size={21}
+            color={RideTheme.colors.text}
+          />
+          {activeTrip ? <View style={styles.notificationDot} /> : null}
         </Pressable>
       </View>
 
@@ -84,7 +80,7 @@ export default function HomeScreen() {
           <Text style={styles.subheadline}>Ride together. Stay connected.</Text>
         </View>
 
-        {/* Continuous curved route path with nav arrow badge & destination pin */}
+        {/* Minimal curved route path with hollow waypoint ring & clean destination pin */}
         <View pointerEvents="none" style={styles.routeArt}>
           <Image
             source={require('@/assets/images/hero-route.png')}
@@ -92,70 +88,67 @@ export default function HomeScreen() {
             contentFit="contain"
           />
 
-          {/* Circular white navigation arrow badge anchored dead-on curve */}
-          <View style={styles.navBadgeHalo}>
-            <View style={styles.navBadgeCore}>
-              <Ionicons
-                name="navigate"
-                size={15}
-                color={RideTheme.colors.primary}
-                style={styles.navArrowIcon}
-              />
-            </View>
-          </View>
+          {/* Hollow waypoint ring on the curve */}
+          <View style={styles.waypointRing} />
 
-          {/* Main glowing green destination pin anchored at curve end */}
-          <View style={styles.mainPinHalo}>
+          {/* Clean destination pin with short underline bar */}
+          <View style={styles.pinAnchor}>
             <Ionicons
               name="location"
-              size={38}
+              size={28}
               color={RideTheme.colors.primaryLight}
-              style={styles.mainPinIcon}
             />
-            <View style={styles.mainPinArc} />
+            <View style={styles.pinBaseBar} />
           </View>
         </View>
       </View>
 
-      {/* Start a group ride card */}
+      {/* Start a group ride card with illustration on right & buttons on left */}
       <View style={styles.actionCard}>
-        <View style={styles.actionHeader}>
+        <Image
+          source={require('@/assets/images/group-ride-card-bg.jpg')}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+        />
+
+        <View style={styles.actionLeftCol}>
           <View style={styles.actionTitleRow}>
-            <View style={styles.actionIconBadge}>
-              <Ionicons name="people" size={23} color="#FFFFFF" />
-            </View>
             <Text style={styles.actionTitle}>Start a group ride</Text>
+            <View style={styles.actionLiveDot} />
           </View>
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color={RideTheme.colors.text}
-          />
+
+          <Pressable
+            onPress={() => router.push('/trip/create')}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.createButton,
+              pressed && styles.buttonPressed,
+            ]}
+          >
+            <View style={styles.createIconCircle}>
+              <Ionicons name="add" size={16} color={RideTheme.colors.primary} />
+            </View>
+            <Text style={styles.createButtonText}>Create Trip</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push('/trip/join')}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.joinButton,
+              pressed && styles.buttonPressed,
+            ]}
+          >
+            <View style={styles.joinIconCircle}>
+              <Ionicons
+                name="qr-code-outline"
+                size={15}
+                color={RideTheme.colors.primary}
+              />
+            </View>
+            <Text style={styles.joinButtonText}>Join Trip</Text>
+          </Pressable>
         </View>
-
-        <Pressable
-          onPress={() => router.push('/trip/create')}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.createButton,
-            pressed && styles.buttonPressed,
-          ]}
-        >
-          <Ionicons name="location-outline" size={21} color="#FFFFFF" />
-          <Text style={styles.createButtonText}>Create Trip</Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => router.push('/trip/join')}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.joinButton,
-            pressed && styles.buttonPressed,
-          ]}
-        >
-          <Ionicons name="person-add-outline" size={20} color={RideTheme.colors.text} />
-          <Text style={styles.joinButtonText}>Join Trip</Text>
-        </Pressable>
       </View>
 
       {error ? (
@@ -213,11 +206,6 @@ export default function HomeScreen() {
 
         {isLoading ? (
           <View style={styles.waveStateCard}>
-            <Image
-              source={require('@/assets/images/recent-card-bg.png')}
-              style={StyleSheet.absoluteFill}
-              contentFit="cover"
-            />
             <ActivityIndicator size="large" color={RideTheme.colors.primaryLight} />
             <Text style={styles.stateCardText}>Loading recent rides...</Text>
           </View>
@@ -233,11 +221,6 @@ export default function HomeScreen() {
           </View>
         ) : (
           <View style={styles.waveStateCard}>
-            <Image
-              source={require('@/assets/images/recent-card-bg.png')}
-              style={StyleSheet.absoluteFill}
-              contentFit="cover"
-            />
             <Ionicons name="map-outline" size={28} color={RideTheme.colors.primaryLight} />
             <Text style={styles.emptyCardTitle}>No recent rides yet</Text>
             <Text style={styles.stateCardText}>
@@ -285,101 +268,51 @@ function RecentTripRow({ trip, onPress }: { trip: Trip; onPress: () => void }) {
 const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: RideTheme.spacing.lg,
-    paddingTop: RideTheme.spacing.sm + 2,
+    paddingTop: RideTheme.spacing.xs,
     paddingBottom: 118,
-    gap: 24,
+    gap: RideTheme.spacing.lg,
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 2,
   },
-  brandPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 11,
-    paddingVertical: 6,
-    paddingLeft: 6,
-    paddingRight: 22,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.56)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.88)',
-    shadowColor: RideTheme.colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
-  },
-  logoBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: RideTheme.colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 4,
-  },
-  logoCurveLeft: {
-    width: 4.5,
-    height: 17,
-    borderRadius: 3,
-    backgroundColor: RideTheme.colors.accent,
-    transform: [{ rotate: '18deg' }],
-  },
-  logoCurveRight: {
-    width: 4.5,
-    height: 13,
-    borderRadius: 3,
-    backgroundColor: '#D9F99D',
-    transform: [{ rotate: '18deg' }, { translateY: 2 }],
-  },
-  brandText: {
-    fontSize: 19.5,
-    fontWeight: '800',
+  userNameText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '700',
     color: RideTheme.colors.text,
-    letterSpacing: -0.35,
+    letterSpacing: -0.1,
+    paddingRight: RideTheme.spacing.md,
   },
-  avatarWrap: {
+  notificationButton: {
     position: 'relative',
-    width: 44,
-    height: 44,
-  },
-  avatarInner: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: RideTheme.colors.primary,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(255, 255, 255, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.92)',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.85)',
     ...RideTheme.shadow.card,
   },
-  avatarOnlineDot: {
+  notificationDot: {
     position: 'absolute',
-    right: -1,
-    bottom: -1,
-    width: 13,
-    height: 13,
-    borderRadius: 6.5,
-    backgroundColor: '#4FC748',
-    borderWidth: 2,
+    top: 9,
+    right: 10,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: RideTheme.colors.primaryLight,
+    borderWidth: 1.5,
     borderColor: '#FFFFFF',
-  },
-  avatarText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '800',
-    letterSpacing: 0.3,
   },
   heroSection: {
     position: 'relative',
-    paddingTop: 10,
-    paddingBottom: 28,
-    minHeight: 152,
+    paddingTop: 0,
+    paddingBottom: 12,
+    minHeight: 116,
     justifyContent: 'center',
   },
   heroCopy: {
@@ -389,19 +322,19 @@ const styles = StyleSheet.create({
   headlineDark: {
     fontSize: 35,
     lineHeight: 41,
-    fontWeight: '800',
+    fontWeight: '600',
     color: RideTheme.colors.text,
-    letterSpacing: -0.9,
+    letterSpacing: -0.8,
   },
   headlineGreen: {
     fontSize: 35,
     lineHeight: 41,
     fontWeight: '800',
     color: '#22AA3E',
-    letterSpacing: -0.9,
+    letterSpacing: -0.8,
   },
   subheadline: {
-    marginTop: 10,
+    marginTop: 6,
     fontSize: 15.5,
     fontWeight: '500',
     color: RideTheme.colors.textSecondary,
@@ -410,7 +343,7 @@ const styles = StyleSheet.create({
   routeArt: {
     position: 'absolute',
     right: -6,
-    bottom: -8,
+    bottom: -4,
     width: 230,
     height: 105,
     zIndex: 1,
@@ -418,133 +351,116 @@ const styles = StyleSheet.create({
   routeImage: {
     width: 230,
     height: 105,
+    opacity: 0.42,
   },
-  navBadgeHalo: {
+  waypointRing: {
     position: 'absolute',
-    left: 88,
-    top: 42,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.55)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  navBadgeCore: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: RideTheme.colors.primary,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  navArrowIcon: {
-    transform: [{ rotate: '-78deg' }, { translateX: 0.5 }, { translateY: 0.5 }],
-  },
-  mainPinHalo: {
-    position: 'absolute',
-    left: 158,
-    top: -12,
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: 'rgba(218, 244, 212, 0.72)',
-    alignItems: 'center',
-  },
-  mainPinIcon: {
-    position: 'absolute',
-    top: 10,
-  },
-  mainPinArc: {
-    position: 'absolute',
-    top: 44,
-    width: 30,
-    height: 8,
-    borderBottomWidth: 2.2,
+    left: 106,
+    top: 54,
+    width: 11,
+    height: 11,
+    borderRadius: 5.5,
+    borderWidth: 2,
     borderColor: RideTheme.colors.primaryLight,
-    borderRadius: 15,
-    opacity: 0.9,
+    backgroundColor: RideTheme.colors.background,
+  },
+  pinAnchor: {
+    position: 'absolute',
+    left: 179,
+    top: 11,
+    width: 28,
+    alignItems: 'center',
+  },
+  pinBaseBar: {
+    marginTop: -3,
+    width: 14,
+    height: 2.5,
+    borderRadius: 2,
+    backgroundColor: RideTheme.colors.primaryLight,
   },
   actionCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.90)',
-    borderRadius: 28,
+    borderRadius: 24,
+    overflow: 'hidden',
+    minHeight: 190,
+    backgroundColor: '#F7FAF2',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.96)',
-    padding: 20,
-    gap: 14,
+    borderColor: 'rgba(255, 255, 255, 0.92)',
+    justifyContent: 'center',
     ...RideTheme.shadow.card,
   },
-  actionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 2,
+  actionLeftCol: {
+    width: '58%',
+    padding: 16,
+    gap: 10,
   },
   actionTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-  },
-  actionIconBadge: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: RideTheme.colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: RideTheme.colors.primaryLight,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 8,
-    elevation: 3,
+    gap: 8,
+    marginBottom: 2,
   },
   actionTitle: {
-    fontSize: 19,
+    fontSize: 16.5,
     fontWeight: '800',
     color: RideTheme.colors.text,
     letterSpacing: -0.3,
   },
+  actionLiveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: RideTheme.colors.accent,
+  },
   createButton: {
-    minHeight: 56,
-    borderRadius: 18,
+    minHeight: 46,
+    borderRadius: 14,
     backgroundColor: RideTheme.colors.primary,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: 10,
     shadowColor: RideTheme.colors.primary,
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 12,
-    elevation: 4,
+    shadowOpacity: 0.16,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  createIconCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 9,
+    backgroundColor: RideTheme.colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   createButtonText: {
     color: '#FFFFFF',
-    fontSize: 16.5,
+    fontSize: 14.5,
     fontWeight: '700',
-    letterSpacing: 0.1,
   },
   joinButton: {
-    minHeight: 56,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.72)',
-    borderWidth: 1.4,
-    borderColor: '#C6D6C5',
+    minHeight: 46,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderWidth: 1,
+    borderColor: 'rgba(15, 51, 37, 0.14)',
+    paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: 10,
+  },
+  joinIconCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 9,
+    backgroundColor: 'rgba(45, 122, 86, 0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   joinButtonText: {
     color: RideTheme.colors.text,
-    fontSize: 16.5,
+    fontSize: 14.5,
     fontWeight: '700',
-    letterSpacing: 0.1,
   },
   buttonPressed: {
     opacity: 0.86,

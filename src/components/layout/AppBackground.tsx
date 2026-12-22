@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { RideTheme } from '@/theme/tokens';
 
 /**
- * Full-screen layered organic mint wave background used across all app pages.
+ * Full-screen background image used across all app pages.
  */
 export function AppBackground() {
   return (

@@ -116,6 +116,18 @@ export default function LoginScreen() {
     }
   };
 
+  const handleDevBypass = async () => {
+    setErrorMessage(null);
+    setInfoMessage(null);
+    await signInWithProfile({
+      userId: 'dev-rider-tide',
+      displayName: displayName.trim() || 'Tide',
+      email: email.trim() || 'tide@ridelink.in',
+      defaultVehicleType: 'MOTORCYCLE',
+    });
+    router.replace('/(tabs)');
+  };
+
   const handleForgotPassword = async () => {
     setErrorMessage(null);
     setInfoMessage(null);
@@ -306,6 +318,20 @@ export default function LoginScreen() {
                     : mode === 'signin'
                       ? 'Sign in'
                       : 'Create account'}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => void handleDevBypass()}
+                disabled={submitting || googleSubmitting}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.devBypassButton,
+                  pressed && styles.signInButtonPressed,
+                ]}
+              >
+                <Text style={styles.devBypassText}>
+                  Continue Offline (UI Dev Mode)
                 </Text>
               </Pressable>
             </View>
@@ -513,6 +539,20 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '800',
+  },
+  devBypassButton: {
+    minHeight: 46,
+    borderRadius: 14,
+    backgroundColor: 'rgba(45, 122, 86, 0.10)',
+    borderWidth: 1,
+    borderColor: RideTheme.colors.surfaceBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  devBypassText: {
+    color: RideTheme.colors.primary,
+    fontSize: 14,
+    fontWeight: '700',
   },
   footer: {
     flexDirection: 'row',

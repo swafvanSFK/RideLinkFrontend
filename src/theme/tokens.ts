@@ -1,26 +1,26 @@
 export const RideTheme = {
   colors: {
-    // Primary Forest Green & Fresh Lime Accents
-    primary: '#03311F',
-    primaryLight: '#14963B',
-    primarySoft: '#E4F5E2',
-    accent: '#A8E64A',
-    accentDark: '#65A30D',
-    accentSoft: '#DCF8C6',
+    // Primary Deep Forest & Soft Mint-Sage Accents
+    primary: '#0F3325',
+    primaryLight: '#2D7A56',
+    primarySoft: '#E2F2E6',
+    accent: '#9AE064',
+    accentDark: '#559E32',
+    accentSoft: '#E3F7D4',
 
-    // Soft Mint-White Backgrounds
-    background: '#F3FAF1',
-    surface: 'rgba(255, 255, 255, 0.90)',
+    // Soft Pastel Mint-White Backgrounds (matching flowing wave background)
+    background: '#F4FAF5',
+    surface: 'rgba(255, 255, 255, 0.92)',
     surfaceSolid: '#FFFFFF',
-    surfaceMuted: '#EAF4E7',
-    surfaceBorder: '#D5E6D1',
+    surfaceMuted: '#EBF5ED',
+    surfaceBorder: '#D2E6D7',
 
     // Typography
-    text: '#0D241B',
-    textSecondary: '#465B51',
-    textMuted: '#6A7F74',
+    text: '#0F261D',
+    textSecondary: '#475E54',
+    textMuted: '#6C8277',
     textOnPrimary: '#FFFFFF',
-    textOnAccent: '#0D241B',
+    textOnAccent: '#0F261D',
 
     // Semantic Status
     success: '#15803D',
